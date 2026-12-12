@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Key click at login
+Comment=Start the key click sound every time you log in, or stop doing so
+Icon=input-keyboard
+Exec=keyclick-toggle login
+Categories=Settings;

@@ -18,8 +18,10 @@ install: keyclick
 	install -Dm755 keyclick $(DESTDIR)$(BINDIR)/keyclick
 	install -Dm755 keyclick-toggle $(DESTDIR)$(BINDIR)/keyclick-toggle
 	install -Dm644 data/keyclick-toggle.desktop $(DESTDIR)$(DATADIR)/applications/keyclick-toggle.desktop
+	install -Dm644 data/keyclick-login.desktop $(DESTDIR)$(DATADIR)/applications/keyclick-login.desktop
 
-# Start keyclick in every desktop session (XDG autostart).
+# Start keyclick at login for every user by default (XDG autostart). Without this, each user
+# turns it on with the "Key click at login" menu entry.
 install-autostart:
 	install -Dm644 data/keyclick.desktop $(DESTDIR)$(SYSCONFDIR)/xdg/autostart/keyclick.desktop
 

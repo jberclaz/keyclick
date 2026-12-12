@@ -1,9 +1,69 @@
 #!/bin/sh
-# Toggle the key click sound for this session (it starts again at the next login).
-if pgrep -x keyclick >/dev/null; then
-	pkill -x keyclick
-	notify-send -i input-keyboard "Key click off" 2>/dev/null
-else
-	setsid keyclick >/dev/null 2>&1 &
-	notify-send -i input-keyboard "Key click on" 2>/dev/null
-fi
+# SPDX-License-Identifier: MIT
+# keyclick-toggle: turn the key click sound on or off.
+#   keyclick-toggle          on/off for this session only
+#   keyclick-toggle login    start keyclick at every login, or stop doing so (this user)
+#   keyclick-toggle status   print both states
+# "login" uses the standard XDG autostart file ~/.config/autostart/keyclick.desktop, the same
+# switch as the desktop's own autostart settings (e.g. Xfce Session and Startup).
+AUTO_USER="${XDG_CONFIG_HOME:-$HOME/.config}/autostart/keyclick.desktop"
+
+notify() { notify-send -i input-keyboard "$1" "$2" 2>/dev/null; }
+
+running() { pgrep -x keyclick >/dev/null; }
+
+# The autostart entry in effect: the user's own, else the first one in XDG_CONFIG_DIRS.
+autostart_file() {
+	[ -e "$AUTO_USER" ] && { echo "$AUTO_USER"; return; }
+	old_ifs=$IFS; IFS=:
+	for d in ${XDG_CONFIG_DIRS:-/etc/xdg}; do
+		[ -e "$d/autostart/keyclick.desktop" ] && { IFS=$old_ifs; echo "$d/autostart/keyclick.desktop"; return; }
+	done
+	IFS=$old_ifs
+}
+
+login_enabled() {
+	f=$(autostart_file)
+	[ -n "$f" ] && ! grep -qiE '^(Hidden=true|X-GNOME-Autostart-enabled=false)' "$f"
+}
+
+set_login() {	# $1 = true (start at login) | false
+	if [ "$1" = true ]; then hidden=false; else hidden=true; fi
+	if [ ! -e "$AUTO_USER" ]; then
+		mkdir -p "$(dirname "$AUTO_USER")" || exit 1
+		cat > "$AUTO_USER" <<-'ENTRY'
+		[Desktop Entry]
+		Type=Application
+		Name=Key click
+		Comment=Click sound on key presses
+		Exec=keyclick
+		Icon=input-keyboard
+		ENTRY
+	fi
+	sed -i -e '/^Hidden=/d' -e '/^X-GNOME-Autostart-enabled=/d' "$AUTO_USER" || exit 1
+	printf 'Hidden=%s\nX-GNOME-Autostart-enabled=%s\n' "$hidden" "$1" >> "$AUTO_USER"
+}
+
+case "${1:-session}" in
+session)
+	if running; then
+		pkill -x keyclick
+		notify "Key click off" "Until you turn it on again or log in again"
+	else
+		setsid keyclick >/dev/null 2>&1 &
+		notify "Key click on" "For this session"
+	fi ;;
+login)
+	if login_enabled; then
+		set_login false
+		notify "Key click at login: off" "Key click no longer starts when you log in"
+	else
+		set_login true
+		notify "Key click at login: on" "Key click starts every time you log in"
+	fi ;;
+status)
+	if running; then echo "session: on"; else echo "session: off"; fi
+	if login_enabled; then echo "login: on"; else echo "login: off"; fi ;;
+*)
+	sed -n '3,8s/^# \{0,1\}//p' "$0"; exit 2 ;;
+esac

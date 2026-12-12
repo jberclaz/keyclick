@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=Toggle key click
-Comment=Turn the key click sound on or off
+Comment=Turn the key click sound on or off for this session
 Icon=input-keyboard
 Exec=keyclick-toggle
 Categories=Settings;

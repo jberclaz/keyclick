@@ -18,13 +18,25 @@ Needs libX11, libXi and libpulse (with headers), and a C compiler.
 
 ```sh
 make
-sudo make install                 # /usr/bin/keyclick, keyclick-toggle, a menu entry
-sudo make install-autostart       # optional: start it in every desktop session
+sudo make install                 # /usr/bin/keyclick, keyclick-toggle, two menu entries
+sudo make install-autostart       # optional: on at login for every user by default
 ```
 
 `PREFIX`, `DESTDIR`, `BINDIR`, `DATADIR` and `SYSCONFDIR` work as usual.
-`keyclick-toggle` (menu entry "Toggle key click") turns it on and off for the current session;
-it needs `pgrep` and, for its notification, `notify-send`.
+## Turning it on and off
+
+Two menu entries (under Settings):
+
+| Menu entry | Command | What it does |
+|---|---|---|
+| **Toggle key click** | `keyclick-toggle` | on/off right now, for this session only |
+| **Key click at login** | `keyclick-toggle login` | start keyclick every time you log in, or stop doing so |
+
+`keyclick-toggle status` prints both. The login switch is the standard XDG autostart file
+`~/.config/autostart/keyclick.desktop`, so it is the same switch as the desktop's own autostart
+settings (for example Xfce's Session and Startup → Application Autostart) and works in any
+desktop that follows the XDG autostart spec. The toggle needs `pgrep` and, for its
+notifications, `notify-send`.
 
 ## Wayland: give keyclick access to the keyboard
 

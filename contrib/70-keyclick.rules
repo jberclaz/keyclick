@@ -1,0 +1,8 @@
+# Example udev rule for keyclick's evdev backend (Wayland). It gives the user at the seat
+# read access to ONE keyboard, the way game controllers get it. Any program that user runs
+# can then read that keyboard's key presses, so match only the keyboard you want clicks
+# for. Find its name with: grep -A1 -i keyboard /proc/bus/input/devices
+#
+# Copy to /etc/udev/rules.d/, replace the name, then: udevadm control --reload; udevadm trigger
+#
+#SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="My Keyboard Name", TAG+="uaccess"

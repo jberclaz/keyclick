@@ -1,0 +1,9 @@
+#!/bin/sh
+# Toggle the key click sound for this session (it starts again at the next login).
+if pgrep -x keyclick >/dev/null; then
+	pkill -x keyclick
+	notify-send -i input-keyboard "Key click off" 2>/dev/null
+else
+	setsid keyclick >/dev/null 2>&1 &
+	notify-send -i input-keyboard "Key click on" 2>/dev/null
+fi

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Key click
+Comment=Click sound on key presses
+Exec=keyclick
+Icon=input-keyboard
+X-GNOME-Autostart-enabled=true
+NoDisplay=true

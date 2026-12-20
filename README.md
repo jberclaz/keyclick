@@ -10,7 +10,10 @@ Useful on keyboards that give little feedback, like the thin keyboard covers of 
   codes are looked at only to skip mouse buttons, and never stored or printed.
 - **Sound:** the click is generated once and kept in PulseAudio's sample cache (works with
   PipeWire's PulseAudio server too). The audio device is kept awake while you type, and
-  released 30 s after the last key so it can power down.
+  released 30 s after the last key so it can power down. The click plays with the media
+  role "animation", so it is mixed in with music: with the "event" role that cached samples
+  get by default, setups that duck music for event sounds (postmarketOS does) turn the
+  music down on every key.
 
 ## Build and install
 

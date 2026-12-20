@@ -15,8 +15,11 @@
  *
  * The click is generated once, uploaded into PulseAudio's sample cache and played per press
  * with pa_context_play_sample(): no stream that can run dry and swallow short clicks, no
- * per-key process. An idle playback stream (never written to) keeps the sink from being
- * suspended between keys, which would delay the first click after a pause. It is only
+ * per-key process. A new short-lived stream per click starts at once, about 10 ms after the
+ * key press here; a single long-lived stream measured 20-160 ms, or several times more
+ * PulseAudio CPU for a short buffer. The click has media role "animation", so it is mixed
+ * in with music instead of ducking it. An idle playback stream (never written to) keeps
+ * the sink from being suspended between keys, which would delay the first click after a pause. It is only
  * uncorked while typing: on a key press, until KEYCLICK_AWAKE seconds after the last
  * one; then it is corked again, so PulseAudio can suspend the sink (codec, amplifier
  * and DMA off) and neither PulseAudio nor keyclick uses any CPU while nobody types.
@@ -57,6 +60,7 @@ static pa_threaded_mainloop *ml;
 static pa_context *ctx;
 static unsigned char ignored[MAX_DEVICES];
 static pa_stream *keep;              /* keep-alive stream, uncorked only while typing */
+static pa_proplist *click_props;      /* media.role=animation, for upload and play */
 static int keep_awake;               /* 1 = uncorked */
 static long awake_ms = 30000;        /* < 0: never cork */
 static long long awake_until;        /* CLOCK_MONOTONIC ms */
@@ -155,8 +159,15 @@ static void pulse_setup(const int16_t *pcm, size_t frames)
 		pa_threaded_mainloop_wait(ml);
 	}
 
-	/* Upload the click into the sample cache. */
-	up = pa_stream_new(ctx, SAMPLE_NAME, &ss, NULL);
+	/* Upload the click into the sample cache. PulseAudio gives cached samples the media role
+	 * "event", and postmarketOS (module-role-ducking) turns music down by 20 dB while an
+	 * "event" plays: every click would interrupt the music. "animation" is not ducked
+	 * against and does not trigger ducking. Set on the upload and on each play. */
+	click_props = pa_proplist_new();
+	if (!click_props)
+		die("pa_proplist_new failed");
+	pa_proplist_sets(click_props, PA_PROP_MEDIA_ROLE, "animation");
+	up = pa_stream_new_with_proplist(ctx, SAMPLE_NAME, &ss, NULL, click_props);
 	if (!up)
 		die("pa_stream_new (upload) failed");
 	pa_stream_set_state_callback(up, stream_state_cb, NULL);
@@ -237,7 +248,8 @@ static void play_click(void)
 		pa_threaded_mainloop_unlock(ml);
 		die("lost connection to PulseAudio");
 	}
-	op = pa_context_play_sample(ctx, SAMPLE_NAME, NULL, PA_VOLUME_NORM, NULL, NULL);
+	op = pa_context_play_sample_with_proplist(ctx, SAMPLE_NAME, NULL, PA_VOLUME_NORM,
+						 click_props, NULL, NULL);
 	if (op)
 		pa_operation_unref(op);
 	if (awake_ms >= 0) {
